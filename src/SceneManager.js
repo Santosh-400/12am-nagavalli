@@ -73,9 +73,15 @@ export class SceneManager {
     this.rafId = null;
 
     this.handleResize = this.handleResize.bind(this);
+    this.handleOrientationChange = () => {
+      setTimeout(this.handleResize, 120);
+      setTimeout(this.handleResize, 320);
+    };
     this.loop = this.loop.bind(this);
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleOrientationChange);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
     this.rafId = requestAnimationFrame(this.loop);
   }
 
@@ -230,6 +236,8 @@ export class SceneManager {
     this.unsubscribeSettings?.();
     window.removeEventListener('keydown', this.onGlobalKeyDown);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleOrientationChange);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.fpsEl?.remove();
     this.currentScene?.exit?.();
     this.renderer.dispose();

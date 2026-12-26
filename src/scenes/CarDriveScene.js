@@ -299,12 +299,14 @@ export class CarDriveScene {
     };
 
     this.onMouseDown = (event) => {
+      if (isMobileTouchDevice()) return;
       if (event.button === 0 && this.mode === 'onFoot' && !this.isPaused && !this.isExiting) {
         this.isDraggingLook = true;
       }
     };
 
     this.onMouseUp = () => {
+      if (isMobileTouchDevice()) return;
       this.isDraggingLook = false;
     };
 
@@ -328,7 +330,7 @@ export class CarDriveScene {
     };
 
     this.onMouseMove = (event) => {
-      if (this.mode !== 'onFoot' || this.isPaused || this.isExiting) return;
+      if (isMobileTouchDevice() || this.mode !== 'onFoot' || this.isPaused || this.isExiting) return;
       const locked = document.pointerLockElement === canvas;
       // Support immediate mouse look after exiting car, drag look, and full 360° pointer lock
       let dx = event.movementX || 0;

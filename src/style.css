@@ -25,6 +25,7 @@ body,
 #app {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
   background-color: var(--bg-void);
@@ -242,17 +243,17 @@ body,
 .cutscene-overlay {
   position: fixed;
   inset: 0;
-  z-index: 15;
+  z-index: 22;
   background: #000;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(0.5rem, 1.8vh, 1.5rem) 0;
+  padding: clamp(0.5rem, 1.8dvh, 1.5rem) 0;
 }
 
 .cutscene-overlay__video {
-  width: min(100vw, calc((100vh - clamp(1rem, 3.6vh, 3rem)) * 16 / 9));
-  height: min(calc(100vh - clamp(1rem, 3.6vh, 3rem)), calc(100vw * 9 / 16));
+  width: min(100vw, calc((100dvh - clamp(1rem, 3.6dvh, 3rem)) * 16 / 9));
+  height: min(calc(100dvh - clamp(1rem, 3.6dvh, 3rem)), calc(100vw * 9 / 16));
   object-fit: contain;
   background: #000;
   box-shadow:
@@ -262,9 +263,9 @@ body,
 
 .cutscene-overlay__skip {
   position: fixed;
-  right: 1.5rem;
-  bottom: 1.25rem;
-  z-index: 16;
+  right: max(1.2rem, env(safe-area-inset-right));
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  z-index: 24;
   opacity: 0.78;
   transition: opacity 0.2s ease;
 }
@@ -1065,8 +1066,24 @@ body,
 .mobile-controls {
   position: fixed;
   inset: 0;
-  z-index: 15;
+  z-index: 14;
   pointer-events: none;
+}
+
+.mc-look-zone {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.mc-stick,
+.mc-actions,
+.mc-drive__steer,
+.mc-drive__pedals,
+.mc-drive__action,
+.mc-pause {
+  z-index: 6;
 }
 
 .mobile-controls[hidden],
@@ -1157,6 +1174,7 @@ body,
 .mc-look-zone {
   position: fixed;
   inset: 0;
+  z-index: 1;
   pointer-events: auto;
 }
 
@@ -1251,6 +1269,15 @@ body,
     font-size: 0.72rem;
     padding: 0.36rem 0.62rem;
     text-align: right;
+  }
+
+  .fps-meter {
+    top: max(0.7rem, env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    font-size: 0.64rem;
+    padding: 0.22rem 0.45rem;
   }
 
   .hud-prompt {
@@ -1354,12 +1381,12 @@ body,
   }
 
   .hud-banner {
-    top: max(0.7rem, env(safe-area-inset-top));
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    max-width: 34vw;
-    text-align: center;
+    top: calc(max(0.7rem, env(safe-area-inset-top)) + 2.15rem);
+    right: max(0.9rem, env(safe-area-inset-right));
+    left: auto;
+    transform: none;
+    max-width: min(310px, 42vw);
+    text-align: right;
   }
 
   .mc-pause {

@@ -378,12 +378,14 @@ export class MansionScene {
     };
 
     this.onMouseDown = (event) => {
+      if (isMobileTouchDevice()) return;
       if (event.button === 0 && !this.isCutscenePlaying && !this.isPaused) {
         this.isDraggingLook = true;
       }
     };
 
     this.onMouseUp = () => {
+      if (isMobileTouchDevice()) return;
       this.isDraggingLook = false;
     };
 
@@ -410,11 +412,7 @@ export class MansionScene {
     };
 
     this.onMouseMove = (event) => {
-      if (this.isCutscenePlaying || this.isPaused) {
-      this.mobileControls?.setVisible(false);
-      return;
-    }
-    this.mobileControls?.setVisible(true);
+      if (isMobileTouchDevice() || this.isCutscenePlaying || this.isPaused) return;
       const canLook = document.pointerLockElement === canvas || this.isDraggingLook;
       if (!canLook) return;
       const sens = gameSettings.mouseSensitivity;
