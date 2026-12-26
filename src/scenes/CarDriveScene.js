@@ -263,6 +263,7 @@ export class CarDriveScene {
         }
       },
       onPause: () => this.togglePause(),
+      onGesture: () => this.soundManager?.ensureContext(),
     });
 
     this.soundManager = new SoundManager();

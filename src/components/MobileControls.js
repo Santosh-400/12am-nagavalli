@@ -5,8 +5,11 @@
  */
 export function isMobileTouchDevice() {
   if (typeof window === 'undefined') return false;
+  const isIPadOs =
+    navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
   return Boolean(
     window.matchMedia?.('(pointer: coarse)')?.matches ||
+      isIPadOs ||
       /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
   );
 }
@@ -35,7 +38,7 @@ function summarizeAction(prompt) {
 export class MobileControls {
   constructor(
     uiRoot,
-    { mode = 'onFoot', onLook, onInteract, onFlashlight, onPause } = {}
+    { mode = 'onFoot', onLook, onInteract, onFlashlight, onPause, onGesture } = {}
   ) {
     this.uiRoot = uiRoot;
     this.enabled = isMobileTouchDevice();
@@ -44,6 +47,7 @@ export class MobileControls {
     this.onInteract = onInteract;
     this.onFlashlight = onFlashlight;
     this.onPause = onPause;
+    this.onGesture = onGesture;
 
     this.moveX = 0;
     this.moveY = 0;
@@ -82,6 +86,15 @@ export class MobileControls {
     const root = document.createElement('div');
     root.className = 'mobile-controls';
     this.root = root;
+
+    this.addListen(
+      root,
+      'touchend',
+      () => {
+        this.onGesture?.();
+      },
+      { passive: true }
+    );
 
     // Pause button (always accessible at top-right on mobile)
     const pauseBtn = document.createElement('button');

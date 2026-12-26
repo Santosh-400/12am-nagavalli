@@ -350,6 +350,10 @@ export class MansionScene {
         if (this.isPaused) this.resumeFromPause();
         else this.openPauseMenu();
       },
+      onGesture: () => {
+        this.soundManager?.ensureContext();
+        this.gejjeAudio?.resumeContext();
+      },
     });
 
     this.onCanvasClick = () => {

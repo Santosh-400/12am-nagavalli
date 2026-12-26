@@ -8,6 +8,13 @@ export function isTauriApp() {
 
 let tauriFullscreenCached = false;
 
+export function isFullscreenSupported() {
+  if (isTauriApp()) return true;
+  if (typeof document === 'undefined') return false;
+  const el = document.documentElement;
+  return Boolean(el.requestFullscreen || el.webkitRequestFullscreen);
+}
+
 export async function queryFullscreenState() {
   if (isTauriApp()) {
     try {

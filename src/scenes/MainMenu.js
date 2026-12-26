@@ -10,6 +10,7 @@ import {
 import {
   exitGame,
   isFullscreenActive,
+  isFullscreenSupported,
   queryFullscreenState,
   toggleFullscreen,
 } from '../utils/windowControls.js';
@@ -93,7 +94,11 @@ export class MainMenu {
     exitButton.className = 'btn-ghost main-menu__sub-btn main-menu__sub-btn--exit';
     exitButton.textContent = 'Exit Game';
 
-    secondaryRow.append(fullscreenButton, creditsButton, exitButton);
+    secondaryRow.append(
+      ...(isFullscreenSupported() ? [fullscreenButton] : []),
+      creditsButton,
+      exitButton
+    );
 
     const perfRow = document.createElement('label');
     perfRow.className = 'main-menu__perf';

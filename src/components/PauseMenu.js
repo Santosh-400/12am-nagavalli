@@ -11,6 +11,7 @@ import {
 import {
   exitGame,
   isFullscreenActive,
+  isFullscreenSupported,
   queryFullscreenState,
   toggleFullscreen,
 } from '../utils/windowControls.js';
@@ -234,7 +235,13 @@ export class PauseMenu {
       });
     });
 
-    actions.append(resumeBtn, fsBtn, restartBtn, menuBtn, exitBtn);
+    actions.append(
+      resumeBtn,
+      ...(isFullscreenSupported() ? [fsBtn] : []),
+      restartBtn,
+      menuBtn,
+      exitBtn
+    );
     card.append(title, sensRow, volRow, qualityRow, resRow, fpsRow, actions);
     overlay.appendChild(card);
     this.uiRoot.appendChild(overlay);

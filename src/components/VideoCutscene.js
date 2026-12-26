@@ -55,7 +55,22 @@ export class VideoCutscene {
     const video = document.createElement('video');
     video.className = 'cutscene-overlay__video';
     video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
     video.preload = 'auto';
+
+    const unmuteBtn = document.createElement('button');
+    unmuteBtn.type = 'button';
+    unmuteBtn.className = 'btn-ghost audio-unlock-pill';
+    unmuteBtn.hidden = true;
+    unmuteBtn.textContent = '🔊 Tap to Unmute Cutscene';
+    unmuteBtn.addEventListener('click', () => {
+      if (!this.videoEl) return;
+      this.videoEl.muted = false;
+      this.videoEl.volume = gameSettings.masterVolume;
+      this.videoEl.play().catch(() => {});
+      unmuteBtn.hidden = true;
+    });
 
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
@@ -63,11 +78,12 @@ export class VideoCutscene {
     skipBtn.textContent = '[Skip]';
     skipBtn.addEventListener('click', () => this.complete());
 
-    overlay.append(video, skipBtn);
+    overlay.append(video, unmuteBtn, skipBtn);
     parent.appendChild(overlay);
 
     this.overlay = overlay;
     this.videoEl = video;
+    this.unmuteBtn = unmuteBtn;
     this.skipBtn = skipBtn;
 
     this.onKeyDown = (event) => {
@@ -121,9 +137,10 @@ export class VideoCutscene {
     try {
       await this.videoEl.play();
     } catch {
-      // Retry muted if unmuted autoplay was blocked by browser policy
+      // Retry muted if unmuted autoplay was blocked by browser policy (e.g. iOS Safari)
       if (!this.videoEl || this.finished) return;
       this.videoEl.muted = true;
+      if (this.unmuteBtn) this.unmuteBtn.hidden = false;
       try {
         await this.videoEl.play();
       } catch {
@@ -140,6 +157,9 @@ export class VideoCutscene {
     if (this.videoEl) {
       this.videoEl.remove();
       this.videoEl = null;
+    }
+    if (this.unmuteBtn) {
+      this.unmuteBtn.hidden = true;
     }
 
     const existing = this.overlay.querySelector('.cutscene-placeholder');
