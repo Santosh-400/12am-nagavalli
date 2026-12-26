@@ -1,0 +1,52 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "12AM Nagavalli",
+  "mainBinaryName": "Nagavalli12AM",
+  "version": "0.1.0",
+  "identifier": "com.nagavalli.game",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5174",
+    "beforeDevCommand": "pnpm run dev -- --port 5174",
+    "beforeBuildCommand": "pnpm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "12:00 AM: Nagavalli",
+        "width": 1280,
+        "height": 720,
+        "minWidth": 960,
+        "minHeight": 540,
+        "maximized": true,
+        "resizable": true,
+        "fullscreen": false,
+        "backgroundColor": "#050508"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "Nagavalli Studio",
+    "copyright": "Copyright © 2026 Nagavalli Studio",
+    "shortDescription": "12:00 AM: Nagavalli - First-Person Horror Game",
+    "longDescription": "12:00 AM: Nagavalli is a first-person atmospheric Indian horror game built with Three.js and Tauri.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "compression": "zlib",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}
