@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GameHud } from '../components/GameHud.js';
 import { PauseMenu } from '../components/PauseMenu.js';
+import { MobileControls, isMobileTouchDevice } from '../components/MobileControls.js';
 import { SOUND_KEYS, SoundManager, THUNDER_KEYS } from '../audio/SoundManager.js';
 import {
   CarEngineAudio,
@@ -64,6 +65,7 @@ export class CarDriveScene {
     this.moon = null;
     this.grassField = null;
     this.pauseMenu = null;
+    this.mobileControls = null;
     this.soundManager = null;
     this.engineAudio = null;
 
@@ -218,13 +220,49 @@ export class CarDriveScene {
     this.hud = new GameHud(uiRoot);
     this.hud.setClock('07:45 PM');
     this.hud.setObjective('Drive down the farmland road to the estate gate (W/S)');
-    this.hud.setControlsHint('W/S: Drive & Brake • A/D: Steer • P/ESC: Pause');
+    this.hud.setControlsHint(
+      isMobileTouchDevice()
+        ? 'Steer: ◀ ▶ • Drive: GAS / BRAKE'
+        : 'W/S: Drive & Brake • A/D: Steer • P/ESC: Pause'
+    );
     this.hud.setBattery(100, false);
 
     this.pauseMenu = new PauseMenu(uiRoot, {
       onResume: () => this.togglePause(),
       onRestart: () => manager.transitionTo('carDrive'),
       onMainMenu: () => manager.transitionTo('menu'),
+    });
+
+    this.mobileControls = new MobileControls(uiRoot, {
+      mode: 'driving',
+      onLook: (dx, dy) => {
+        if (this.mode !== 'onFoot' || this.isPaused || this.isExiting) return;
+        const sens = (gameSettings.mouseSensitivity ?? 0.0022) * 1.45;
+        this.yaw -= dx * sens;
+        this.pitch = THREE.MathUtils.clamp(
+          this.pitch - dy * sens,
+          -Math.PI / 2 + 0.02,
+          Math.PI / 2 - 0.02
+        );
+        camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+      },
+      onFlashlight: () => {
+        if (this.mode !== 'onFoot' || this.isPaused || this.isExiting) return;
+        this.flashlightOn = !this.flashlightOn;
+        if (this.flashlightSpot) this.flashlightSpot.visible = this.flashlightOn;
+        this.hud?.setBattery(100, this.flashlightOn);
+        this.soundManager?.playOneShot(SOUND_KEYS.FLASHLIGHT_TAP, 0.4);
+      },
+      onInteract: () => {
+        if (this.isPaused || this.isExiting) return;
+        this.soundManager?.ensureContext();
+        if (this.mode === 'driving' && this.atGate) {
+          this.exitCarToRoad();
+        } else if (this.mode === 'onFoot' && this.canOpenGate && !this.gateOpened) {
+          this.openRustedGate();
+        }
+      },
+      onPause: () => this.togglePause(),
     });
 
     this.soundManager = new SoundManager();
@@ -242,7 +280,13 @@ export class CarDriveScene {
 
     this.onCanvasClick = () => {
       this.soundManager?.ensureContext();
-      if (this.mode === 'onFoot' && !this.isPaused && !this.isExiting && document.pointerLockElement !== canvas) {
+      if (
+        !isMobileTouchDevice() &&
+        this.mode === 'onFoot' &&
+        !this.isPaused &&
+        !this.isExiting &&
+        document.pointerLockElement !== canvas
+      ) {
         try {
           const res = canvas.requestPointerLock();
           if (res && typeof res.catch === 'function') res.catch(() => {});
@@ -685,8 +729,18 @@ export class CarDriveScene {
     this.hud?.setCrosshairVisible(true);
     this.hud?.setPrompt('');
     this.hud?.setObjective('Walk to the rusted iron gate and press [E] to open it');
-    this.hud?.setControlsHint('Click to lock mouse • WASD: Walk • F: Light • E: Open Gate • P/ESC: Pause');
-    this.hud?.setBanner('Move mouse or click canvas to look • Walk up to the rusted gate');
+    this.hud?.setControlsHint(
+      isMobileTouchDevice()
+        ? 'Left Stick: Walk • Drag Right: Look • LIGHT / USE'
+        : 'Click to lock mouse • WASD: Walk • F: Light • E: Open Gate • P/ESC: Pause'
+    );
+    this.hud?.setBanner(
+      isMobileTouchDevice()
+        ? 'Walk up to the rusted gate and tap USE'
+        : 'Move mouse or click canvas to look • Walk up to the rusted gate'
+    );
+    this.mobileControls?.setMode('onFoot');
+    this.mobileControls?.setActionLabel('');
   }
 
   setSandboxInspect(enabled) {
@@ -726,8 +780,14 @@ export class CarDriveScene {
     if (this.isPaused) {
       this.isPaused = false;
       this.pauseMenu?.close();
+      this.mobileControls?.setVisible(true);
       this.soundManager?.startLoop('ambience', SOUND_KEYS.EXTERIOR_AMBIENCE, 0.35);
-      if (this.mode === 'onFoot' && this.canvas && document.pointerLockElement !== this.canvas) {
+      if (
+        !isMobileTouchDevice() &&
+        this.mode === 'onFoot' &&
+        this.canvas &&
+        document.pointerLockElement !== this.canvas
+      ) {
         try {
           const res = this.canvas.requestPointerLock();
           if (res && typeof res.catch === 'function') res.catch(() => {});
@@ -739,6 +799,7 @@ export class CarDriveScene {
       this.isPaused = true;
       this.keys.clear();
       this.isDraggingLook = false;
+      this.mobileControls?.setVisible(false);
       if (document.pointerLockElement === this.canvas) {
         document.exitPointerLock();
       }
@@ -794,12 +855,15 @@ export class CarDriveScene {
   }
 
   updateDriving(dt, elapsed) {
-    const accelInput =
+    const touchDrive = this.mobileControls?.getDriveInput() || { accel: 0, steer: 0 };
+    const keyAccel =
       (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
       (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
-    const steerInput =
+    const keySteer =
       (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) -
       (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0);
+    const accelInput = THREE.MathUtils.clamp(keyAccel + touchDrive.accel, -1, 1);
+    const steerInput = THREE.MathUtils.clamp(keySteer + touchDrive.steer, -1, 1);
 
     if (this.shiftTimer > 0) {
       this.shiftTimer = Math.max(0, this.shiftTimer - dt);
@@ -967,15 +1031,21 @@ export class CarDriveScene {
     const gearLabel =
       this.currentGear === -1 ? 'R' : this.currentGear === 0 ? 'N' : `G${this.currentGear}`;
     const kmh = Math.round(Math.abs(this.velocity) * 3.6);
-    this.hud.setControlsHint(`${gearLabel} • ${kmh} km/h • W/S: Drive & Brake • A/D: Steer • P/ESC: Pause`);
+    this.hud.setControlsHint(
+      isMobileTouchDevice()
+        ? `${gearLabel} • ${kmh} km/h • Touch Pedals`
+        : `${gearLabel} • ${kmh} km/h • W/S: Drive & Brake • A/D: Steer • P/ESC: Pause`
+    );
 
     const nearGateStopped = nextZ <= PROMPT_Z && Math.abs(this.velocity) <= 2.2;
     if (nearGateStopped !== this.atGate) {
       this.atGate = nearGateStopped;
-      this.hud.setPrompt(nearGateStopped ? 'Press [E] to exit car' : '');
+      const promptMsg = nearGateStopped ? 'Press [E] to exit car' : '';
+      this.hud.setPrompt(promptMsg);
+      this.mobileControls?.setActionLabel(promptMsg);
       this.hud.setObjective(
         nearGateStopped
-          ? 'Car stopped at gate — press [E] to step out'
+          ? 'Car stopped at gate — step out to open it'
           : 'Drive down the farmland road to the estate gate (W/S)'
       );
     }
@@ -995,14 +1065,19 @@ export class CarDriveScene {
       this.engineAudio?.update(0, MAX_FORWARD, false, false, dt, 0.12);
     }
 
-    // Exact MansionScene-style camera-relative FPS WASD movement
+    // Exact MansionScene-style camera-relative FPS WASD + mobile stick movement
     const direction = new THREE.Vector3();
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) direction.z -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) direction.z += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) direction.x -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) direction.x += 1;
 
-    const isMoving = direction.lengthSq() > 0;
+    const touchMove = this.mobileControls?.getMoveInput() || { x: 0, y: 0 };
+    direction.x += touchMove.x;
+    direction.z += touchMove.y;
+    const inputMag = Math.min(1, direction.length());
+
+    const isMoving = inputMag > 0.05;
     let moved = false;
     if (isMoving) {
       direction.normalize();
@@ -1011,7 +1086,7 @@ export class CarDriveScene {
       if (direction.lengthSq() > 0.0001) {
         direction.normalize();
       }
-      direction.multiplyScalar(WALK_SPEED * dt);
+      direction.multiplyScalar(WALK_SPEED * inputMag * dt);
 
       const curX = this.camera.position.x;
       const curZ = this.camera.position.z;
@@ -1073,7 +1148,9 @@ export class CarDriveScene {
     if (!this.gateOpened) {
       if (inGateWay !== this.canOpenGate) {
         this.canOpenGate = inGateWay;
-        this.hud.setPrompt(inGateWay ? 'Press [E] to open gate' : '');
+        const promptMsg = inGateWay ? 'Press [E] to open gate' : '';
+        this.hud.setPrompt(promptMsg);
+        this.mobileControls?.setActionLabel(promptMsg);
       }
     } else if (this.camera.position.z <= GATE_Z - 1.9 && !this.isExiting) {
       this.isExiting = true;
@@ -1135,6 +1212,8 @@ export class CarDriveScene {
 
     this.pauseMenu?.destroy();
     this.pauseMenu = null;
+    this.mobileControls?.destroy();
+    this.mobileControls = null;
 
     this.soundManager?.dispose();
     this.soundManager = null;

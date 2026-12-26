@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GameHud } from '../components/GameHud.js';
 import { PauseMenu } from '../components/PauseMenu.js';
+import { MobileControls, isMobileTouchDevice } from '../components/MobileControls.js';
 import { VideoCutscene } from '../components/VideoCutscene.js';
 import { GejjeAudio } from '../audio/GejjeAudio.js';
 import { SOUND_KEYS, SoundManager, THUNDER_KEYS } from '../audio/SoundManager.js';
@@ -64,6 +65,7 @@ export class MansionScene {
     this.nearbyPickup = null;
 
     this.pauseMenu = null;
+    this.mobileControls = null;
     this.isPaused = false;
     this.hasLockedOnce = false;
 
@@ -290,9 +292,18 @@ export class MansionScene {
     this.hud = new GameHud(uiRoot);
     this.hud.setClock('07:45 PM');
     this.hud.setObjective('Walk up the porch stairs & unlock the main door [E]');
-    this.hud.setControlsHint('Click to look • WASD: Walk • F: Light • E: Interact • P/ESC: Pause');
+    this.hud.setControlsHint(
+      isMobileTouchDevice()
+        ? 'Left Stick: Walk • Drag Right: Look • LIGHT / USE'
+        : 'Click to look • WASD: Walk • F: Light • E: Interact • P/ESC: Pause'
+    );
     this.hud.setBattery(this.battery, this.flashlightOn);
-    this.hud.setBanner('Click anywhere to lock mouse look');
+    this.hud.setCrosshairVisible(isMobileTouchDevice());
+    this.hud.setBanner(
+      isMobileTouchDevice()
+        ? 'Drag the right side to look • Tap USE near doors & items'
+        : 'Click anywhere to lock mouse look'
+    );
 
     const flashEl = document.createElement('div');
     Object.assign(flashEl.style, {
@@ -313,10 +324,43 @@ export class MansionScene {
       onMainMenu: () => manager.transitionTo('menu'),
     });
 
+    this.mobileControls = new MobileControls(uiRoot, {
+      mode: 'onFoot',
+      onLook: (dx, dy) => {
+        if (this.isCutscenePlaying || this.isPaused) return;
+        const sens = (gameSettings.mouseSensitivity ?? 0.002) * 1.45;
+        this.yaw -= dx * sens;
+        this.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.pitch - dy * sens));
+        camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+      },
+      onFlashlight: () => {
+        if (this.isCutscenePlaying || this.isPaused) return;
+        this.soundManager?.ensureContext();
+        this.gejjeAudio?.resumeContext();
+        this.toggleFlashlight();
+      },
+      onInteract: () => {
+        if (this.isCutscenePlaying || this.isPaused) return;
+        this.soundManager?.ensureContext();
+        this.gejjeAudio?.resumeContext();
+        this.handleInteract();
+      },
+      onPause: () => {
+        if (this.isCutscenePlaying) return;
+        if (this.isPaused) this.resumeFromPause();
+        else this.openPauseMenu();
+      },
+    });
+
     this.onCanvasClick = () => {
       this.gejjeAudio?.resumeContext();
       this.soundManager?.ensureContext();
-      if (!this.isCutscenePlaying && !this.isPaused && document.pointerLockElement !== canvas) {
+      if (
+        !isMobileTouchDevice() &&
+        !this.isCutscenePlaying &&
+        !this.isPaused &&
+        document.pointerLockElement !== canvas
+      ) {
         try {
           const res = canvas.requestPointerLock();
           if (res && typeof res.catch === 'function') {
@@ -361,7 +405,11 @@ export class MansionScene {
     };
 
     this.onMouseMove = (event) => {
-      if (this.isCutscenePlaying || this.isPaused) return;
+      if (this.isCutscenePlaying || this.isPaused) {
+      this.mobileControls?.setVisible(false);
+      return;
+    }
+    this.mobileControls?.setVisible(true);
       const canLook = document.pointerLockElement === canvas || this.isDraggingLook;
       if (!canLook) return;
       const sens = gameSettings.mouseSensitivity;
@@ -386,7 +434,11 @@ export class MansionScene {
         return;
       }
 
-      if (this.isCutscenePlaying || this.isPaused) return;
+      if (this.isCutscenePlaying || this.isPaused) {
+      this.mobileControls?.setVisible(false);
+      return;
+    }
+    this.mobileControls?.setVisible(true);
       this.keys.add(event.code);
 
       if (event.code === 'KeyF') {
@@ -878,6 +930,7 @@ export class MansionScene {
     this.isDraggingLook = false;
     this.soundManager?.stopLoop('footsteps');
     this.gejjeAudio?.stopPhoneRing();
+    this.mobileControls?.setVisible(false);
     this.hud?.setCrosshairVisible(false);
     this.hud?.setBanner('');
     this.pauseMenu?.open();
@@ -887,10 +940,14 @@ export class MansionScene {
     if (!this.isPaused) return;
     this.isPaused = false;
     this.pauseMenu?.close();
+    this.mobileControls?.setVisible(true);
+    if (isMobileTouchDevice()) {
+      this.hud?.setCrosshairVisible(true);
+    }
     if (this.night1Stage === 'escapeToBedroom' && !this.isCutscenePlaying) {
       this.gejjeAudio?.startPhoneRing();
     }
-    if (!this.isCutscenePlaying && !this.mohanTriggered && this.canvas) {
+    if (!isMobileTouchDevice() && !this.isCutscenePlaying && !this.mohanTriggered && this.canvas) {
       try {
         const res = this.canvas.requestPointerLock();
         if (res && typeof res.catch === 'function') {
@@ -1171,6 +1228,7 @@ export class MansionScene {
   enterHiding(spot) {
     this.isHiding = true;
     this.activeHideSpot = spot;
+    this.mobileControls?.setHidingState(true);
     this.keys.clear();
     this.camera.position.copy(spot.hidePos);
     this.yaw = spot.peekYaw;
@@ -1188,6 +1246,7 @@ export class MansionScene {
     const spot = this.activeHideSpot;
     this.isHiding = false;
     this.activeHideSpot = null;
+    this.mobileControls?.setHidingState(false);
     this.groundY = spot.exitPos.y;
     this.camera.position.set(spot.exitPos.x, this.groundY + EYE_HEIGHT, spot.exitPos.z);
     this.soundManager?.playOneShot(SOUND_KEYS.FLASHLIGHT_TAP, 0.5);
@@ -1505,7 +1564,11 @@ export class MansionScene {
       }
     }
 
-    if (this.isCutscenePlaying || this.isPaused) return;
+    if (this.isCutscenePlaying || this.isPaused) {
+      this.mobileControls?.setVisible(false);
+      return;
+    }
+    this.mobileControls?.setVisible(true);
 
     this.lightning?.update(dt, {
       anchorPos: this.camera.position,
@@ -1591,7 +1654,12 @@ export class MansionScene {
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) direction.x -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) direction.x += 1;
 
-    const isMoving = direction.lengthSq() > 0;
+    const touchMove = this.mobileControls?.getMoveInput() || { x: 0, y: 0 };
+    direction.x += touchMove.x;
+    direction.z += touchMove.y;
+    const inputMag = Math.min(1, direction.length());
+
+    const isMoving = inputMag > 0.05;
     let moved = false;
 
     if (isMoving) {
@@ -1599,7 +1667,7 @@ export class MansionScene {
       direction.applyQuaternion(this.camera.quaternion);
       direction.y = 0;
       direction.normalize();
-      direction.multiplyScalar(MOVE_SPEED * dt);
+      direction.multiplyScalar(MOVE_SPEED * inputMag * dt);
 
       const curX = this.camera.position.x;
       const curZ = this.camera.position.z;
@@ -1853,6 +1921,7 @@ export class MansionScene {
       this.activePromptAction = action;
       this.activePromptText = prompt;
       this.hud?.setPrompt(prompt);
+      this.mobileControls?.setActionLabel(prompt);
     }
   }
 
@@ -1890,6 +1959,9 @@ export class MansionScene {
 
     this.pauseMenu?.destroy();
     this.pauseMenu = null;
+
+    this.mobileControls?.destroy();
+    this.mobileControls = null;
 
     this.gejjeAudio?.dispose();
     this.gejjeAudio = null;
