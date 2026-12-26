@@ -8,10 +8,13 @@ import {
   setResolutionMode,
 } from '../utils/gameSettings.js';
 import {
+  canOfferFullscreen,
+  closeIosFullscreenGuide,
   exitGame,
   isFullscreenActive,
   isFullscreenSupported,
   queryFullscreenState,
+  showIosFullscreenGuide,
   toggleFullscreen,
 } from '../utils/windowControls.js';
 
@@ -95,7 +98,7 @@ export class MainMenu {
     exitButton.textContent = 'Exit Game';
 
     secondaryRow.append(
-      ...(isFullscreenSupported() ? [fullscreenButton] : []),
+      ...(canOfferFullscreen() ? [fullscreenButton] : []),
       creditsButton,
       exitButton
     );
@@ -169,6 +172,10 @@ export class MainMenu {
     startButton.addEventListener('click', this.onStartClick);
 
     this.onFullscreenClick = async () => {
+      if (!isFullscreenSupported()) {
+        showIosFullscreenGuide(root);
+        return;
+      }
       const active = await toggleFullscreen();
       syncFsLabel(active);
     };
@@ -178,6 +185,7 @@ export class MainMenu {
       syncFsLabel(isFullscreenActive());
     };
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', this.onFullscreenChange);
 
     this.onCreditsClick = () => {
       getSharedAudioContext();
@@ -241,11 +249,13 @@ export class MainMenu {
   }
 
   exit() {
+    closeIosFullscreenGuide();
     this.music?.dispose();
     this.music = null;
     this.audioPill = null;
     if (this.onFullscreenChange) {
       document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
     }
     if (this.startBtn && this.onStartClick) {
       this.startBtn.removeEventListener('click', this.onStartClick);

@@ -9,10 +9,13 @@ import {
   setShowFps,
 } from '../utils/gameSettings.js';
 import {
+  canOfferFullscreen,
+  closeIosFullscreenGuide,
   exitGame,
   isFullscreenActive,
   isFullscreenSupported,
   queryFullscreenState,
+  showIosFullscreenGuide,
   toggleFullscreen,
 } from '../utils/windowControls.js';
 
@@ -223,6 +226,10 @@ export class PauseMenu {
       if (this.isOpen) syncFs(active);
     });
     fsBtn.addEventListener('click', async () => {
+      if (!isFullscreenSupported()) {
+        showIosFullscreenGuide(this.overlay);
+        return;
+      }
       const active = await toggleFullscreen();
       syncFs(active);
     });
@@ -241,7 +248,7 @@ export class PauseMenu {
 
     actions.append(
       resumeBtn,
-      ...(isFullscreenSupported() ? [fsBtn] : []),
+      ...(canOfferFullscreen() ? [fsBtn] : []),
       restartBtn,
       menuBtn,
       exitBtn
@@ -256,6 +263,7 @@ export class PauseMenu {
 
   close() {
     if (!this.isOpen) return;
+    closeIosFullscreenGuide();
     this.isOpen = false;
     this.overlay?.remove();
     this.overlay = null;
