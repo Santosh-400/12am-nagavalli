@@ -271,8 +271,9 @@ export class MobileControls {
     stickKnob.className = 'mc-stick__knob';
     stickBase.appendChild(stickKnob);
 
-    const maxR = 40;
+    let maxR = 40;
     const updateStick = (clientX, clientY) => {
+      maxR = Math.max(28, (stickBase.clientWidth || 118) * 0.34);
       const dx = clientX - this.stickCenter.x;
       const dy = clientY - this.stickCenter.y;
       const dist = Math.hypot(dx, dy);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MusicPlayer, getSharedAudioContext } from '../audio/SoundManager.js';
-import { getQualityProfile } from '../utils/gameSettings.js';
+import { computeResponsiveFov, getQualityProfile } from '../utils/gameSettings.js';
 
 const CREDIT_SECTIONS = [
   {
@@ -152,7 +152,13 @@ export class CreditsScene {
     scene.fog = new THREE.FogExp2(0x07040a, 0.055);
     this.threeScene = scene;
 
-    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 80);
+    const aspect = window.innerWidth / window.innerHeight;
+    const camera = new THREE.PerspectiveCamera(
+      computeResponsiveFov(54, aspect),
+      aspect,
+      0.1,
+      80
+    );
     camera.position.set(0, 0.5, 11);
     this.camera = camera;
 
@@ -456,7 +462,9 @@ export class CreditsScene {
 
   onResize(width, height) {
     if (!this.camera) return;
-    this.camera.aspect = width / height;
+    const aspect = width / height;
+    this.camera.aspect = aspect;
+    this.camera.fov = computeResponsiveFov(54, aspect);
     this.camera.updateProjectionMatrix();
   }
 

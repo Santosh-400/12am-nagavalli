@@ -13,7 +13,7 @@ import {
   playRelicPickup,
 } from '../audio/ProceduralAudio.js';
 import { NagavalliGhost } from '../entities/NagavalliGhost.js';
-import { gameSettings, getQualityProfile } from '../utils/gameSettings.js';
+import { computeResponsiveFov, gameSettings, getQualityProfile } from '../utils/gameSettings.js';
 import {
   configureSoftShadow,
   createLightningSystem,
@@ -228,9 +228,10 @@ export class MansionScene {
     scene.background = new THREE.Color(0x040508);
     scene.fog = new THREE.FogExp2(0x040508, 0.048);
 
+    const aspect = window.innerWidth / window.innerHeight;
     const camera = new THREE.PerspectiveCamera(
-      75,
-      window.innerWidth / window.innerHeight,
+      computeResponsiveFov(75, aspect),
+      aspect,
       0.1,
       100
     );
@@ -1931,7 +1932,9 @@ export class MansionScene {
 
   onResize(width, height) {
     if (!this.camera) return;
-    this.camera.aspect = width / height;
+    const aspect = width / height;
+    this.camera.aspect = aspect;
+    this.camera.fov = computeResponsiveFov(75, aspect);
     this.camera.updateProjectionMatrix();
   }
 

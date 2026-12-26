@@ -156,10 +156,17 @@ export function detectHardwareTier(renderer) {
 
   const cores = navigator.hardwareConcurrency || 4;
   const mem = navigator.deviceMemory || 4;
+  const isMobileGpu = /(adreno|mali|powervr|apple gpu|tegra|immortalis)/i.test(lower);
+  const isCoarseTouch =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
 
   let tier = 'medium';
-  if (isSoftware || cores <= 2 || mem <= 2) {
+  if (isSoftware || cores <= 2 || mem <= 2 || ((isMobileGpu || isCoarseTouch) && (mem <= 3 || cores <= 4))) {
     tier = 'low';
+  } else if (isMobileGpu || isCoarseTouch) {
+    // Keep phones/tablets on medium preset so native Retina/AMOLED DPR never overheats or stalls
+    tier = 'medium';
   } else if (
     /(nvidia|geforce|rtx|gtx|radeon rx|radeon pro|arc a|apple m[1-9] (pro|max|ultra))/i.test(lower) &&
     cores >= 6
@@ -186,6 +193,21 @@ export function getEffectiveQualityTier() {
 
 export function getQualityProfile() {
   return QUALITY_PROFILES[getEffectiveQualityTier()] || QUALITY_PROFILES.medium;
+}
+
+/**
+ * Scales vertical camera FOV smoothly for portrait phones (<1:1), standard
+ * landscape (16:9), and ultra-wide displays (>2:1) so players never feel boxed in.
+ */
+export function computeResponsiveFov(baseFov, aspect) {
+  if (!Number.isFinite(aspect) || aspect <= 0) return baseFov;
+  if (aspect < 1) {
+    return Math.min(98, baseFov / Math.sqrt(Math.max(0.45, aspect)));
+  }
+  if (aspect > 2.05) {
+    return Math.min(82, baseFov + (aspect - 2.05) * 6);
+  }
+  return baseFov;
 }
 
 export function getResolutionPreset() {

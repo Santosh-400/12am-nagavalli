@@ -9,7 +9,7 @@ import {
   playGpsChime,
   playRadioStaticCutoff,
 } from '../audio/ProceduralAudio.js';
-import { gameSettings, getQualityProfile } from '../utils/gameSettings.js';
+import { computeResponsiveFov, gameSettings, getQualityProfile } from '../utils/gameSettings.js';
 import {
   configureSoftShadow,
   createConcreteTexture,
@@ -153,9 +153,10 @@ export class CarDriveScene {
     scene.background = new THREE.Color(0x05070a);
     scene.fog = new THREE.FogExp2(0x05070a, 0.045);
 
+    const aspect = window.innerWidth / window.innerHeight;
     const camera = new THREE.PerspectiveCamera(
-      72,
-      window.innerWidth / window.innerHeight,
+      computeResponsiveFov(72, aspect),
+      aspect,
       0.1,
       240
     );
@@ -1176,7 +1177,9 @@ export class CarDriveScene {
 
   onResize(width, height) {
     if (!this.camera) return;
-    this.camera.aspect = width / height;
+    const aspect = width / height;
+    this.camera.aspect = aspect;
+    this.camera.fov = computeResponsiveFov(72, aspect);
     this.camera.updateProjectionMatrix();
   }
 
