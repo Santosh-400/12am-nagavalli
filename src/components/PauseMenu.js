@@ -115,6 +115,8 @@ export class PauseMenu {
     qualityHeader.append(qualityLabel, qualitySub);
 
     const qualitySelect = document.createElement('select');
+    qualitySelect.id = 'pause-quality';
+    qualitySelect.name = 'quality';
     qualitySelect.className = 'pause-select';
     const options = [
       ['auto', `Auto (${QUALITY_PROFILES[gameSettings.detectedTier]?.label || 'Balanced'})`],
@@ -150,6 +152,8 @@ export class PauseMenu {
     resHeader.append(resLabel, resSub);
 
     const resSelect = document.createElement('select');
+    resSelect.id = 'pause-resolution';
+    resSelect.name = 'resolution';
     resSelect.className = 'pause-select';
     for (const preset of RESOLUTION_PRESETS) {
       const opt = document.createElement('option');

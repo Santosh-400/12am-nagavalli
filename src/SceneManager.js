@@ -39,7 +39,6 @@ export class SceneManager {
     detectHardwareTier(this.renderer);
     this.applyQualityProfile();
 
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
 
@@ -56,9 +55,7 @@ export class SceneManager {
 
     this.unsubscribeSettings = subscribeSettings(() => {
       this.applyQualityProfile();
-      if (this.fpsEl) {
-        this.fpsEl.hidden = !gameSettings.showFps;
-      }
+      this.updateFpsVisibility();
     });
 
     this.onGlobalKeyDown = (event) => {
@@ -101,6 +98,8 @@ export class SceneManager {
       this.renderer.setPixelRatio(targetRatio);
       this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
+    this.canvas.style.width = '';
+    this.canvas.style.height = '';
 
     const shadowChanged =
       this.renderer.shadowMap.enabled !== profile.shadowsEnabled ||
@@ -156,6 +155,7 @@ export class SceneManager {
 
     this.currentScene = nextScene;
     this.currentSceneName = name;
+    this.updateFpsVisibility();
     this.clock.getDelta();
 
     await this.currentScene.enter?.(this.getContext(), payload);
@@ -191,6 +191,12 @@ export class SceneManager {
     const height = window.innerHeight;
     this.applyQualityProfile();
     this.currentScene?.onResize?.(width, height);
+  }
+
+  updateFpsVisibility() {
+    if (!this.fpsEl) return;
+    const isGameplay = ['carDrive', 'mansion'].includes(this.currentSceneName);
+    this.fpsEl.hidden = !gameSettings.showFps || !isGameplay;
   }
 
   updateFpsMeter(now) {

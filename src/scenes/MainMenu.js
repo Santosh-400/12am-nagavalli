@@ -100,11 +100,16 @@ export class MainMenu {
       exitButton
     );
 
-    const perfRow = document.createElement('label');
+    const perfRow = document.createElement('div');
     perfRow.className = 'main-menu__perf';
+
+    const qualityGroup = document.createElement('label');
+    qualityGroup.className = 'main-menu__perf-pair';
     const perfLabel = document.createElement('span');
     perfLabel.textContent = 'Graphics:';
     const perfSelect = document.createElement('select');
+    perfSelect.id = 'menu-quality';
+    perfSelect.name = 'quality';
     perfSelect.className = 'main-menu__select';
     for (const [val, label] of [
       ['auto', `Auto (${QUALITY_PROFILES[gameSettings.detectedTier]?.shortLabel || 'MED'})`],
@@ -119,11 +124,15 @@ export class MainMenu {
       perfSelect.appendChild(opt);
     }
     perfSelect.addEventListener('change', () => setQualityMode(perfSelect.value));
-    perfRow.append(perfLabel, perfSelect);
+    qualityGroup.append(perfLabel, perfSelect);
 
+    const resGroup = document.createElement('label');
+    resGroup.className = 'main-menu__perf-pair';
     const resLabel = document.createElement('span');
     resLabel.textContent = 'Resolution:';
     const resSelect = document.createElement('select');
+    resSelect.id = 'menu-resolution';
+    resSelect.name = 'resolution';
     resSelect.className = 'main-menu__select';
     const nativeW = Math.round(window.innerWidth * (window.devicePixelRatio || 1));
     const nativeH = Math.round(window.innerHeight * (window.devicePixelRatio || 1));
@@ -136,7 +145,9 @@ export class MainMenu {
       resSelect.appendChild(opt);
     }
     resSelect.addEventListener('change', () => setResolutionMode(resSelect.value));
-    perfRow.append(resLabel, resSelect);
+    resGroup.append(resLabel, resSelect);
+
+    perfRow.append(qualityGroup, resGroup);
 
     const hint = document.createElement('p');
     hint.className = 'main-menu__hint';
