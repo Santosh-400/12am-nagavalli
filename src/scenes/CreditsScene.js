@@ -39,9 +39,9 @@ const CREDIT_SECTIONS = [
     heading: 'MY MOTIVATORS & STRENGTH',
     note: 'With heartfelt gratitude to the people who inspired every step',
     items: [
-      { role: 'Motivation & Endless Support', name: 'Savita' },
+      { role: 'Motivation & Endless Support', name: 'Dr.Savita' },
       { role: 'Inspiration & Joy', name: 'Sanjana' },
-      { role: 'Encouragement & Brotherhood', name: 'Sunil' },
+      { role: 'Encouragement & Brotherhood', name: 'Dr.Sunil' },
       { role: 'Unconditional Love & Backing', name: 'My Beloved Family' },
     ],
   },

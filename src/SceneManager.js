@@ -71,10 +71,15 @@ export class SceneManager {
 
     this.handleResize = this.handleResize.bind(this);
     this.handleOrientationChange = () => {
+      this.handleResize();
       setTimeout(this.handleResize, 120);
       setTimeout(this.handleResize, 320);
+      setTimeout(this.handleResize, 600);
     };
     this.loop = this.loop.bind(this);
+    this._lastCssWidth = 0;
+    this._lastCssHeight = 0;
+    this._lastResPresetId = 'default';
 
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('orientationchange', this.handleOrientationChange);
@@ -86,6 +91,11 @@ export class SceneManager {
     const profile = getQualityProfile();
     const resPreset = getResolutionPreset();
     const dpr = window.devicePixelRatio || 1;
+    const cssWidth = Math.max(1, Math.round(this.canvas.clientWidth || window.innerWidth));
+    const cssHeight = Math.max(1, Math.round(this.canvas.clientHeight || window.innerHeight));
+    this._lastCssWidth = cssWidth;
+    this._lastCssHeight = cssHeight;
+    this._lastResPresetId = resPreset.id;
 
     if (resPreset.width > 0 && resPreset.height > 0) {
       this.renderer.setPixelRatio(1);
@@ -96,7 +106,7 @@ export class SceneManager {
         profile.pixelRatioCap < 1 ? profile.pixelRatioCap : Math.min(dpr, profile.pixelRatioCap);
 
       this.renderer.setPixelRatio(targetRatio);
-      this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      this.renderer.setSize(cssWidth, cssHeight, false);
     }
     this.canvas.style.width = '';
     this.canvas.style.height = '';
@@ -159,6 +169,7 @@ export class SceneManager {
     this.clock.getDelta();
 
     await this.currentScene.enter?.(this.getContext(), payload);
+    this.handleResize();
 
     if (shouldFade) {
       await this.fadeCurtain(false);
@@ -187,8 +198,8 @@ export class SceneManager {
   }
 
   handleResize() {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const width = Math.max(1, Math.round(this.canvas.clientWidth || window.innerWidth));
+    const height = Math.max(1, Math.round(this.canvas.clientHeight || window.innerHeight));
     this.applyQualityProfile();
     this.currentScene?.onResize?.(width, height);
   }
@@ -220,6 +231,13 @@ export class SceneManager {
 
   loop() {
     this.rafId = requestAnimationFrame(this.loop);
+    if (this._lastResPresetId === 'default') {
+      const cw = Math.round(this.canvas.clientWidth || window.innerWidth);
+      const ch = Math.round(this.canvas.clientHeight || window.innerHeight);
+      if (cw > 0 && ch > 0 && (cw !== this._lastCssWidth || ch !== this._lastCssHeight)) {
+        this.handleResize();
+      }
+    }
     const now = performance.now();
     this.updateFpsMeter(now);
 
